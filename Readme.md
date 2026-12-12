@@ -1,10 +1,5 @@
 # ML-DSA-44 for Vector
 
-[![mainnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/mainnet.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
-[![devnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/devnet.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
-[![audit](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/audit.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
-[![formal verification](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/formal-verification.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
-
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-DSA-44 key, the post-quantum signature NIST standardized as [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). Verified onchain by [`solana-ml-dsa`](https://github.com/blueshift-gg/solana-ml-dsa).
 
 > [!WARNING]
@@ -46,7 +41,7 @@ const { instructions } = await execute({
 });
 ```
 
-The SDK hands your function exactly the bytes the key signs, and never sees the key. `initialize` is three instructions here, which fit one transaction. Key and signature need a [V1 transaction](https://github.com/blueshift-gg/vector/blob/master/docs/protocol.md#transactions), which the SDK builds by default.
+The SDK hands your function exactly the bytes the key signs, and never sees the key. `initialize` is three instructions here, which fit one transaction. Key and signature need a [V1 transaction](https://solana.com/upgrades/larger-transaction-sizes), which the SDK builds by default.
 
 `initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
@@ -73,9 +68,6 @@ idl.json    the IDL, read from the SDK by Codama
 ```sh
 cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
 cargo test --workspace
-
-# The exact bytes that are deployed, in Docker.
-solana-verify build --library-name vector_mldsa44
 ```
 
 The tests run this program with Vector's, through Vector's [test harness](https://github.com/blueshift-gg/vector/tree/master/crates/testing).

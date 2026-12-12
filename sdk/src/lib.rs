@@ -1,9 +1,7 @@
-//! The ML-DSA-44 (FIPS 204) verifier for Vector accounts: its address and its
-//! lengths.
+//! The SDK of the ML-DSA-44 (FIPS 204) verifier for Vector accounts.
 //!
 //! An account is created with the public key, and the verifier adds the key
-//! expanded: [`IDENTITY_LEN`] bytes in all, the length that
-//! `create_initialize_instructions` takes. A signature is over
+//! expanded: [`IDENTITY_LEN`] bytes in all. A signature is over
 //! `"vector:" || message`, with an empty context.
 #![cfg_attr(not(feature = "client"), no_std)]
 

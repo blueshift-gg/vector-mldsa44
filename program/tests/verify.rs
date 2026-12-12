@@ -148,12 +148,7 @@ impl Registration {
         let message = advance_message(&[(signer, nonce)], &[], &[], None, None);
         let signature = sign(&message, &self.sk);
         let advance = create_advance_instructions(&message, &[(signer, &signature)], None);
-        process_transaction(
-            &self.mollusk,
-            &advance.iter().collect::<Vec<_>>(),
-            &[(vector, account)],
-            &[],
-        )
+        process_transaction(&self.mollusk, &advance, &[(vector, account)], &[])
     }
 }
 
@@ -426,12 +421,7 @@ impl World {
             &[(AdvanceSigner::new(&MLDSA44, &self.identity), signature)],
             None,
         );
-        process_transaction(
-            &self.mollusk,
-            &advance.iter().collect::<Vec<_>>(),
-            &self.accounts(),
-            &[],
-        )
+        process_transaction(&self.mollusk, &advance, &self.accounts(), &[])
     }
 
     /// The `Verify` fails with `error`, and leaves the accounts as they were.
@@ -477,7 +467,7 @@ fn advance_empty() {
 
     let result = process_transaction(
         &world.mollusk,
-        &[&verify, &advance],
+        [&verify, &advance],
         &world.accounts(),
         &[
             Check::success(),
@@ -491,7 +481,7 @@ fn advance_empty() {
     // transaction's any more.
     let replay = process_transaction(
         &world.mollusk,
-        &[&verify, &advance],
+        [&verify, &advance],
         &result.resulting_accounts,
         &[],
     );
