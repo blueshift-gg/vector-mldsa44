@@ -11,7 +11,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-D
 | Identity | the 1,312-byte public key, then 20,544 bytes prepared from it |
 | Signature | 2,420 bytes, SHAKE128/256, empty context |
 | The key signs | `"vector:" \|\| message` |
-| Compute units | 260K, with the `Advance`; about 1.15M once, to register |
+| Compute units | 260K, with the `Advance`; about 1.12M once, to register |
 | Account | 21,968 bytes, 0.154 SOL of rent |
 
 ## Use it
@@ -57,6 +57,8 @@ Initialize()              the last 2, and the 64-byte hash of the public key
 
 Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the public key in the account. The three can be sent apart, by anyone, and the account acts for no one until the last.
 
+It refuses a next key: an ML-DSA-44 account keeps its key.
+
 ## This repository
 
 ```text
@@ -66,7 +68,7 @@ idl.json    the IDL, read from the SDK by Codama
 ```
 
 ```sh
-cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
+cargo build-sbf --arch v3 --manifest-path program/Cargo.toml
 cargo test --workspace
 ```
 

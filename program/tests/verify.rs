@@ -1,4 +1,5 @@
-//! ML-DSA-44 tests.
+//! ML-DSA-44: what every verifier has to support, registration, and the
+//! signatures, keys and accounts that are refused.
 //!
 //! The account of a key is created with the 1,312-byte public key, and its
 //! verifier adds the key prepared, 20,544 bytes, a polynomial at a time as
@@ -59,6 +60,46 @@ fn keypair() -> (PublicKey, ml_dsa_44::PrivateKey) {
 
 fn sign(message: &[u8; 32], sk: &ml_dsa_44::PrivateKey) -> Signature {
     sk.try_sign(&signed(message), &[]).unwrap()
+}
+
+/// The scenarios every scheme shares, with a new key.
+fn with_key(run: impl FnOnce(Key)) {
+    let (pk, sk) = keypair();
+    run(Key {
+        name: "mldsa44",
+        signer: signer(&pk, |bytes| Ok(sk.try_sign(bytes, &[])?)),
+        mollusk,
+    });
+}
+
+#[test]
+fn initialize() {
+    with_key(|key| key.initialize());
+}
+
+#[test]
+fn advance_empty() {
+    with_key(|key| key.advance_empty());
+}
+
+#[test]
+fn advance_round_trips_spl_mint_authority() {
+    with_key(|key| key.round_trip_spl());
+}
+
+#[test]
+fn close_via_advance() {
+    with_key(|key| key.close_via_advance());
+}
+
+#[test]
+fn withdraw_via_advance() {
+    with_key(|key| key.withdraw_via_advance());
+}
+
+#[test]
+fn refusals() {
+    with_key(|key| key.refusals());
 }
 
 /// What registration has to fit: the most compute one transaction gets.
@@ -443,8 +484,9 @@ impl World {
     }
 }
 
+/// The advance lands once, and its key signs with an empty context only.
 #[test]
-fn advance_empty() {
+fn a_replay_and_another_context_are_refused() {
     let world = World::new();
     let signature = sign(&world.message, &world.sk);
     let transaction = world.prepared.clone().finish(&[signature]).unwrap();
@@ -515,18 +557,6 @@ fn client_encoding_matches_typescript() {
             17, 74, 37, 170, 72, 206, 57, 210, 220, 61, 254, 114, 18
         ]
     );
-}
-
-#[test]
-fn advance_round_trips_spl_mint_authority() {
-    let (pk, sk) = keypair();
-    let identity = pk;
-    Key {
-        name: "mldsa44",
-        signer: signer(&identity, |bytes| Ok(sk.try_sign(bytes, &[])?)),
-        mollusk,
-    }
-    .round_trip_spl();
 }
 
 // What `Verify` refuses about the signature.
