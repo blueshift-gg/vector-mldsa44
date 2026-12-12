@@ -3,11 +3,11 @@
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-DSA-44 key, the post-quantum signature NIST standardized as [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). Verified onchain by [`solana-ml-dsa`](https://github.com/blueshift-gg/solana-ml-dsa).
 
 > [!WARNING]
-> In audit, and not deployed. The program ID is a placeholder.
+> In audit, and not deployed.
 
 | | |
 |---|---|
-| Program ID | `8pDjwAqThtE93dqcF4oa9ijsnQyiZV7qBcTuqJ6Hh59x` |
+| Program ID | `MLDSA44TaUaTDm3hyxNPM5JTq4ZnjVLeRKicWeXuWzA` |
 | Identity | the 1,312-byte public key, then 20,544 bytes prepared from it |
 | Signature | 2,420 bytes, SHAKE128/256, empty context |
 | The key signs | `"vector:" \|\| message` |

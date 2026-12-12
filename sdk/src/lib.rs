@@ -9,8 +9,7 @@
 
 use solana_address::declare_id;
 
-// A placeholder until the program has its deployment key.
-declare_id!("8pDjwAqThtE93dqcF4oa9ijsnQyiZV7qBcTuqJ6Hh59x");
+declare_id!("MLDSA44TaUaTDm3hyxNPM5JTq4ZnjVLeRKicWeXuWzA");
 
 /// Length of a public key: what an account is created with.
 pub const PUBLIC_KEY_LEN: usize = 1_312;
