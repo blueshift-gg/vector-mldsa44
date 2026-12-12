@@ -55,12 +55,12 @@ Initialize()              10 more: an account grows 10,240 bytes an instruction
 Initialize()              the last 2, and the 64-byte hash of the public key
 ```
 
-Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the key the account's address commits to. The three can be sent apart, by anyone, and the account acts for no one until the last.
+Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the public key in the account. The three can be sent apart, by anyone, and the account acts for no one until the last.
 
 ## This repository
 
 ```text
-program/    the verifier: one `verify` function on solana-vector-verifier
+program/    the verifier: `verify` and `expand` on solana-vector-verifier
 sdk/        solana-vector-mldsa44-sdk: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
