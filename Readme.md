@@ -16,7 +16,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-D
 | Identity | the 1,312-byte public key, then 20,544 bytes prepared from it |
 | Signature | 2,420 bytes, SHAKE128/256, empty context |
 | The key signs | `"vector:" \|\| message` |
-| Compute units | 262K, with the `Advance`; about 1.15M once, to register |
+| Compute units | 260K, with the `Advance`; about 1.15M once, to register |
 | Account | 21,968 bytes, 0.154 SOL of rent |
 
 ## Use it
