@@ -27,14 +27,11 @@ use solana_vector_mldsa44_sdk::{
     signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN,
 };
 use solana_vector_sdk::{
-    advance_message, create_advance_instructions, create_initialize_instructions,
-    create_initialize_nonce_instruction, create_passthrough_instruction,
-    create_withdraw_instruction, find_vector_pda, signed, AdvanceSigner, PassthroughSigner,
-    VectorAccount,
+    create_initialize_nonce_instruction, create_withdraw_instruction, find_vector_pda, signed,
+    Prepared, VectorAccount,
 };
 use solana_vector_testing::{
-    account_len, build_vector_account, expected_advanced_data, load_vector, process_transaction,
-    Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
 
 /// Vector and this verifier, as built.
@@ -46,7 +43,7 @@ fn mollusk() -> Mollusk {
 
 /// What the account of `public_key` holds after its header.
 fn prepared(public_key: &PublicKey) -> Vec<u8> {
-    solana_vector_testing::stored(mollusk(), &MLDSA44, public_key, IDENTITY_LEN)
+    solana_vector_testing::stored(mollusk(), &signer(public_key, |_| Err("no key".into())))
 }
 
 /// A program that is not the account's verifier.
@@ -98,7 +95,7 @@ impl Registration {
         let payer = Address::new_unique();
         let (vector, _) = find_vector_pda(&MLDSA44, &pk);
         Self {
-            instructions: create_initialize_instructions(&payer, &MLDSA44, &pk, IDENTITY_LEN),
+            instructions: signer(&pk, |_| Err("no key".into())).initialize(&payer),
             accounts: vec![
                 (payer, Account::new(FUNDS, 0, &system_program)),
                 (
@@ -140,14 +137,18 @@ impl Registration {
         result.program_result
     }
 
-    /// An advance of the account as it is, signed by its key.
+    /// An advance of the account as it is, signed by its key. While it is
+    /// unfinished its nonce is zero, at which the client signs nothing: one
+    /// signed at another is as good, as its `Verify` is what refuses.
     fn advance(&self) -> TransactionResult {
         let (vector, account) = self.accounts[VECTOR].clone();
-        let nonce: [u8; 32] = account.data[..32].try_into().unwrap();
-        let signer = AdvanceSigner::new(&MLDSA44, &self.pk);
-        let message = advance_message(&[(signer, nonce)], &[], &[], None, None);
-        let signature = sign(&message, &self.sk);
-        let advance = create_advance_instructions(&message, &[(signer, &signature)], None);
+        let mut nonce: [u8; 32] = account.data[..32].try_into().unwrap();
+        if nonce == [0; 32] {
+            nonce = NONCE;
+        }
+        let prepared = unsigned(&MLDSA44, &self.pk, &[], nonce, &[]);
+        let signature = sign(&prepared.message, &self.sk);
+        let advance = prepared.finish(&[signature]).unwrap();
         process_transaction(&self.mollusk, &advance, &[(vector, account)], &[])
     }
 }
@@ -370,13 +371,12 @@ fn verify_refuses_the_account_of_another_key() {
 struct World {
     mollusk: Mollusk,
     sk: ml_dsa_44::PrivateKey,
-    /// The public key: what the address commits to.
-    identity: Vec<u8>,
     /// What the account holds after its header.
     stored: Vec<u8>,
     vector: Address,
     account: Account,
     message: [u8; 32],
+    prepared: Prepared,
 }
 
 impl World {
@@ -393,21 +393,16 @@ impl World {
             mollusk.sysvars.rent.minimum_balance(account_len(&stored)),
             &stored,
         );
-        let message = advance_message(
-            &[(AdvanceSigner::new(&MLDSA44, &identity), NONCE)],
-            &[],
-            &[],
-            None,
-            None,
-        );
+        let prepared = unsigned(&MLDSA44, &identity, &[], NONCE, &[]);
+        let message = prepared.message;
         Self {
             mollusk,
             sk,
-            identity,
             stored,
             vector,
             account,
             message,
+            prepared,
         }
     }
 
@@ -416,11 +411,7 @@ impl World {
     }
 
     fn advance(&self, signature: &[u8]) -> TransactionResult {
-        let advance = create_advance_instructions(
-            &self.message,
-            &[(AdvanceSigner::new(&MLDSA44, &self.identity), signature)],
-            None,
-        );
+        let advance = self.prepared.clone().finish(&[signature]).unwrap();
         process_transaction(&self.mollusk, &advance, &self.accounts(), &[])
     }
 
@@ -456,18 +447,13 @@ impl World {
 fn advance_empty() {
     let world = World::new();
     let signature = sign(&world.message, &world.sk);
-    let [verify, advance]: [_; 2] = create_advance_instructions(
-        &world.message,
-        &[(AdvanceSigner::new(&MLDSA44, &world.identity), &signature)],
-        None,
-    )
-    .try_into()
-    .unwrap();
-    let expected = expected_advanced_data(world.message, &MLDSA44, &world.identity, &world.stored);
+    let transaction = world.prepared.clone().finish(&[signature]).unwrap();
+    let mut expected = world.account.data.clone();
+    expected[..32].copy_from_slice(&world.message);
 
     let result = process_transaction(
         &world.mollusk,
-        [&verify, &advance],
+        &transaction,
         &world.accounts(),
         &[
             Check::success(),
@@ -481,7 +467,7 @@ fn advance_empty() {
     // transaction's any more.
     let replay = process_transaction(
         &world.mollusk,
-        [&verify, &advance],
+        &transaction,
         &result.resulting_accounts,
         &[],
     );
@@ -520,21 +506,8 @@ fn client_encoding_matches_typescript() {
         "3R1j9Aq9uWhmthX1t6zUeLnbXRJxv1m56pjcdmFC9Sg3"
     );
     assert_eq!(bump, 253);
-    let post = create_passthrough_instruction(
-        &[PassthroughSigner::vector(&MLDSA44, &identity)],
-        &[create_withdraw_instruction(
-            &find_vector_pda(&MLDSA44, &identity).0,
-            &receiver,
-            1234,
-        )],
-    );
-    let message = advance_message(
-        &[(AdvanceSigner::new(&MLDSA44, &identity), NONCE)],
-        &[],
-        &[post],
-        None,
-        None,
-    );
+    let withdraw = create_withdraw_instruction(&pda, &receiver, 1234);
+    let message = unsigned(&MLDSA44, &identity, &[], NONCE, &[withdraw]).message;
     assert_eq!(
         message,
         [
