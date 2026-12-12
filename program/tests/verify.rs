@@ -23,11 +23,13 @@ use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
 use solana_ml_dsa::ml_dsa_44::VerifyingKey;
 use solana_program_error::ProgramError;
-use solana_vector_mldsa44_sdk::{ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+use solana_vector_mldsa44_sdk::{
+    signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN,
+};
 use solana_vector_sdk::{
     advance_message, create_advance_instructions, create_initialize_instructions,
     create_initialize_nonce_instruction, create_passthrough_instruction,
-    create_withdraw_subinstruction, find_vector_pda, signed, AdvanceSigner, PassthroughSigner,
+    create_withdraw_instruction, find_vector_pda, signed, AdvanceSigner, PassthroughSigner,
     VectorAccount,
 };
 use solana_vector_testing::{
@@ -530,8 +532,10 @@ fn client_encoding_matches_typescript() {
     assert_eq!(bump, 253);
     let post = create_passthrough_instruction(
         &[PassthroughSigner::vector(&MLDSA44, &identity)],
-        &[create_withdraw_subinstruction(
-            &MLDSA44, &identity, &receiver, 1234,
+        &[create_withdraw_instruction(
+            &find_vector_pda(&MLDSA44, &identity).0,
+            &receiver,
+            1234,
         )],
     );
     let message = advance_message(
@@ -556,10 +560,7 @@ fn advance_round_trips_spl_mint_authority() {
     let identity = pk;
     Key {
         name: "mldsa44",
-        verifier: &MLDSA44,
-        identity: &identity,
-        identity_len: IDENTITY_LEN,
-        sign: &|message| sign(message, &sk).to_vec(),
+        signer: signer(&identity, |bytes| Ok(sk.try_sign(bytes, &[])?)),
         mollusk,
     }
     .round_trip_spl();

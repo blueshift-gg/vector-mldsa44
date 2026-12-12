@@ -1,5 +1,10 @@
 # ML-DSA-44 for Vector
 
+[![mainnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/mainnet.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
+[![devnet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/devnet.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
+[![audit](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/audit.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
+[![formal verification](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/blueshift-gg/vector-mldsa44/badges/formal-verification.json)](https://github.com/blueshift-gg/vector-mldsa44/actions/workflows/badges.yml)
+
 A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-DSA-44 key, the post-quantum signature NIST standardized as [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). Verified onchain by [`solana-ml-dsa`](https://github.com/blueshift-gg/solana-ml-dsa).
 
 > [!WARNING]
@@ -16,44 +21,34 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-D
 
 ## Use it
 
-Registering takes three `Initialize`s, which fit one transaction:
-
 ```rust
-use solana_vector_mldsa44_sdk::{ID as MLDSA44, IDENTITY_LEN};
+use solana_vector_sdk::{execute, Options};
 
-let register = create_initialize_instructions(&payer, &MLDSA44, &public_key, IDENTITY_LEN);
-```
-
-Then sign as for any verifier:
-
-```rust
-use solana_vector_mldsa44_sdk::ID as MLDSA44;
-
-let advance = sign_advance_instructions(
-    AdvanceSigner::new(&MLDSA44, &public_key),
-    &nonce,
-    |message| key.try_sign(&signed(message), &[]).unwrap(),
-    &[],
-    &[passthrough],
-    None,
-    None,
-);
+let mut signer = solana_vector_mldsa44_sdk::signer(&public_key, |bytes| Ok(key.try_sign(bytes, &[])?));
+let executed = execute(
+    &mut [signer.at(nonce)],
+    &fee_payer,
+    &instructions,
+    &Options { valid_until: Some(slot + 150), ..Options::default() },
+)?;
 ```
 
 ```ts
-import { MLDSA44, signMessageMlDsa44 } from "@blueshift-gg/vector/mldsa44";
+import { execute } from "@blueshift-gg/vector";
+import { mldsa44Signer } from "@blueshift-gg/vector/mldsa44";
 
-const advance = signAdvanceInstructions(
-  { verifier: MLDSA44, identity: keypair.publicKey, nonce },
-  (message) => signMessageMlDsa44(keypair, message),
-  [],
-  [passthrough]
-);
+const signer = mldsa44Signer(publicKey, (bytes) => ml_dsa44.sign(bytes, secretKey));
+const { instructions } = await execute({
+  signers: [{ signer, nonce }],
+  feePayer,
+  instructions: actions,
+  validUntil: slot + 150,
+});
 ```
 
-Key and signature need a [V1 transaction](https://github.com/blueshift-gg/vector/blob/master/docs/protocol.md#transactions), which the SDK builds by default.
+The SDK hands your function exactly the bytes the key signs, and never sees the key. `initialize` is three instructions here, which fit one transaction. Key and signature need a [V1 transaction](https://github.com/blueshift-gg/vector/blob/master/docs/protocol.md#transactions), which the SDK builds by default.
 
-`passthrough` is what the account does. Creating an account, and everything else that is the same for every verifier, is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
+`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## The prepared key
 
@@ -71,12 +66,16 @@ Nobody can store a wrong one. Every byte after the public key is this program's 
 
 ```text
 program/    the verifier: one `verify` function on solana-vector-verifier
-sdk/        solana-vector-mldsa44-sdk: its address and lengths, which the program uses too
+sdk/        solana-vector-mldsa44-sdk: its address, lengths and signer. The program takes its ID from here
+idl.json    the IDL, read from the SDK by Codama
 ```
 
 ```sh
 cargo build-sbf --arch v0 --manifest-path program/Cargo.toml
 cargo test --workspace
+
+# The exact bytes that are deployed, in Docker.
+solana-verify build --library-name vector_mldsa44
 ```
 
 The tests run this program with Vector's, through Vector's [test harness](https://github.com/blueshift-gg/vector/tree/master/crates/testing).
