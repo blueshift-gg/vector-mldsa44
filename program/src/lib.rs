@@ -33,8 +33,8 @@ pinocchio::nostd_panic_handler!();
 /// A prepared key, with SHAKE128/256 as FIPS 204 specifies.
 type PreparedKey = PreparedVerifyingKey<false>;
 
-pub use solana_vector_mldsa44_sdk::ID;
-use solana_vector_mldsa44_sdk::{IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+pub use vector_mldsa44::ID;
+use vector_mldsa44::{IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 
 // The lengths clients build with are the keys' own.
 const _: () = assert!(PUBLIC_KEY_LEN == VerifyingKey::<false>::BYTE_LEN);

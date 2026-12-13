@@ -24,9 +24,6 @@ use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
 use solana_ml_dsa::ml_dsa_44::VerifyingKey;
 use solana_program_error::ProgramError;
-use solana_vector_mldsa44_sdk::{
-    signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN,
-};
 use solana_vector_sdk::{
     create_initialize_nonce_instruction, create_withdraw_instruction, find_vector_pda, signed,
     Prepared, VectorAccount,
@@ -34,10 +31,11 @@ use solana_vector_sdk::{
 use solana_vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
+use vector_mldsa44::{signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 
 /// Vector and this verifier, as built.
 fn mollusk() -> Mollusk {
-    let mut mollusk = Mollusk::new(&MLDSA44, "../target/deploy/vector_mldsa44");
+    let mut mollusk = Mollusk::new(&MLDSA44, "../target/deploy/vector_mldsa44_program");
     load_vector(&mut mollusk);
     mollusk
 }

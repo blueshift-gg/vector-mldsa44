@@ -19,7 +19,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-D
 ```rust
 use solana_vector_sdk::{execute, Options};
 
-let mut signer = solana_vector_mldsa44_sdk::signer(&public_key, |bytes| Ok(key.try_sign(bytes, &[])?));
+let mut signer = vector_mldsa44::signer(&public_key, |bytes| Ok(key.try_sign(bytes, &[])?));
 let executed = execute(
     &mut [signer.at(nonce)],
     &fee_payer,
@@ -63,7 +63,7 @@ It refuses a next key: an ML-DSA-44 account keeps its key.
 
 ```text
 program/    the verifier: `verify` and `expand` on solana-vector-verifier
-sdk/        solana-vector-mldsa44-sdk: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-mldsa44: its address, lengths and signer. The program takes its ID from here
 idl.json    the IDL, read from the SDK by Codama
 ```
 
