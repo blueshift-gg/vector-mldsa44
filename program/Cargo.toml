@@ -12,8 +12,8 @@ crate-type = ["cdylib", "lib"]
 [dependencies]
 pinocchio = { workspace = true, features = ["cpi"] }
 solana-ml-dsa = "0.2.0"
-solana-vector-verifier = { workspace = true }
 vector-mldsa44 = { workspace = true }
+vector-verifier = { workspace = true }
 
 [dev-dependencies]
 fips204 = "0.4"
@@ -24,8 +24,8 @@ solana-address = { workspace = true }
 solana-instruction = "3.4.0"
 solana-program-error = "3.0"
 solana-vector-sdk = { workspace = true }
-solana-vector-testing = { workspace = true }
 vector-mldsa44 = { workspace = true, features = ["client"] }
+vector-testing = { workspace = true }
 
 [lints]
 workspace = true

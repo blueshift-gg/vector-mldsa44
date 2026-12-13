@@ -1,5 +1,5 @@
 //! The ML-DSA-44 (FIPS 204) verifier for Vector accounts, with SHAKE128/256
-//! and an empty context. See [`solana_vector_verifier`].
+//! and an empty context. See [`vector_verifier`].
 //!
 //! Verifying against the 1,312-byte public key expands it first, at about a
 //! million compute units. So the identity is the public key and then the
@@ -11,19 +11,19 @@
 //!
 //! # Expand
 //!
-//! See [`solana_vector_verifier`]. Returns the next of the prepared key's twenty
+//! See [`vector_verifier`]. Returns the next of the prepared key's twenty
 //! polynomials, 1,024 bytes each, then the 64-byte hash of the public key,
 //! then nothing.
 //!
 //! # Verify
 //!
-//! See [`solana_vector_verifier::verify`]. A signature is 2,420 bytes, over
+//! See [`vector_verifier::verify`]. A signature is 2,420 bytes, over
 //! `"vector:" || message`.
 #![no_std]
 
 use pinocchio::{cpi::set_return_data, error::ProgramError, AccountView, Address, ProgramResult};
 use solana_ml_dsa::ml_dsa_44::{PreparedPoly, PreparedVerifyingKey, Signature, VerifyingKey};
-use solana_vector_verifier::{key_and_added, signed, Entry, EXPAND_LEN, IDENTITY};
+use vector_verifier::{key_and_added, signed, Entry, EXPAND_LEN, IDENTITY};
 
 pinocchio::program_entrypoint!(process_instruction);
 // Nothing allocates: every buffer is on the stack. An allocation panics.
@@ -52,7 +52,7 @@ pub fn process_instruction(
 ) -> ProgramResult {
     match accounts {
         [vector] => expand(vector),
-        _ => solana_vector_verifier::verify(accounts, instruction_data, verify),
+        _ => vector_verifier::verify(accounts, instruction_data, verify),
     }
 }
 

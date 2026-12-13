@@ -28,10 +28,10 @@ use solana_vector_sdk::{
     create_initialize_nonce_instruction, create_withdraw_instruction, find_vector_pda, signed,
     Prepared, VectorAccount,
 };
-use solana_vector_testing::{
+use vector_mldsa44::{signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+use vector_testing::{
     account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
 };
-use vector_mldsa44::{signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 
 /// Vector and this verifier, as built.
 fn mollusk() -> Mollusk {
@@ -42,7 +42,7 @@ fn mollusk() -> Mollusk {
 
 /// What the account of `public_key` holds after its header.
 fn prepared(public_key: &PublicKey) -> Vec<u8> {
-    solana_vector_testing::stored(mollusk(), &signer(public_key, |_| Err("no key".into())))
+    vector_testing::stored(mollusk(), &signer(public_key, |_| Err("no key".into())))
 }
 
 /// A program that is not the account's verifier.
