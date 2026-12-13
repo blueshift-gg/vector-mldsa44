@@ -25,7 +25,7 @@ use solana_instruction::{AccountMeta, Instruction};
 use solana_ml_dsa::ml_dsa_44::VerifyingKey;
 use solana_program_error::ProgramError;
 use vector_mldsa44::{signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
-use vector_sdk::{
+use vector_signer::{
     create_initialize_nonce_instruction, create_withdraw_instruction, find_vector_pda, signed,
     Prepared, VectorAccount,
 };
@@ -218,7 +218,7 @@ fn register_in_one_transaction_then_advance() {
 
     let registered = registration.vector();
     let rent = registration.rent(registered.data.len());
-    assert_eq!(registered.owner, vector_sdk::ID);
+    assert_eq!(registered.owner, vector_signer::ID);
     assert_eq!(registered.lamports, rent);
     assert_eq!(registered.data[64..96], *MLDSA44.as_ref());
     let prepared = VerifyingKey::<false>::from_bytes(&registration.pk).prepare();
@@ -279,7 +279,7 @@ fn an_account_is_unfinished_until_the_last_initialize() {
         let nonce = Address::new_unique();
         let accounts = [
             (vector, account),
-            (nonce, Account::new(1_000_000_000, 72, &vector_sdk::ID)),
+            (nonce, Account::new(1_000_000_000, 72, &vector_signer::ID)),
         ];
         let result = registration.mollusk.process_instruction(
             &create_initialize_nonce_instruction(&nonce, &vector),
@@ -536,7 +536,7 @@ fn client_encoding_matches_typescript() {
     let seed = Sha256::digest([MLDSA44.as_ref(), &identity].concat());
     assert_eq!(
         (pda, bump),
-        Address::find_program_address(&[b"vector", &seed], &vector_sdk::ID)
+        Address::find_program_address(&[b"vector", &seed], &vector_signer::ID)
     );
     assert_eq!(
         pda.to_string(),
