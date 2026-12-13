@@ -17,7 +17,7 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-D
 ## Use it
 
 ```rust
-use solana_vector_sdk::{execute, Options};
+use blueshift_vector_sdk::{execute, Options};
 
 let mut signer = vector_mldsa44::signer(&public_key, |bytes| Ok(key.try_sign(bytes, &[])?));
 let executed = execute(

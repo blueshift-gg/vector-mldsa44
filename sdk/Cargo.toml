@@ -9,11 +9,11 @@ description = "The ML-DSA-44 (FIPS 204) verifier for Vector accounts: its addres
 [features]
 default = ["client"]
 # The signer. The program builds without it.
-client = ["dep:solana-vector-sdk"]
+client = ["dep:blueshift-vector-sdk"]
 
 [dependencies]
+blueshift-vector-sdk = { workspace = true, optional = true }
 solana-address = { workspace = true, features = ["decode"] }
-solana-vector-sdk = { workspace = true, optional = true }
 
 [lints]
 workspace = true
