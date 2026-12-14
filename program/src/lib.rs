@@ -18,14 +18,14 @@
 //! # Verify
 //!
 //! See [`vector_interface::verify`]. A signature is 2,420 bytes, over
-//! `"vector:" || message`.
+//! `"vector:" || digest`.
 #![no_std]
 
 use pinocchio::{cpi::set_return_data, error::ProgramError, AccountView, Address, ProgramResult};
 use solana_ml_dsa::ml_dsa_44::{PreparedPoly, PreparedVerifyingKey, Signature, VerifyingKey};
 use vector_interface::{key_and_added, signed, Entry, EXPAND_LEN, IDENTITY};
 
-pinocchio::program_entrypoint!(process_instruction);
+pinocchio::program_entrypoint_with_r2!(process_instruction);
 // Nothing allocates: every buffer is on the stack. An allocation panics.
 pinocchio::no_allocator!();
 pinocchio::nostd_panic_handler!();
@@ -46,13 +46,13 @@ const _: () = assert!(size_of::<PreparedPoly>() == EXPAND_LEN);
 const _: () = assert!((IDENTITY + PUBLIC_KEY_LEN).is_multiple_of(4));
 
 pub fn process_instruction(
-    _program_id: &Address,
+    program_id: &Address,
     accounts: &mut [AccountView],
     instruction_data: &[u8],
 ) -> ProgramResult {
     match accounts {
         [vector] => expand(vector),
-        _ => vector_interface::verify(accounts, instruction_data, verify),
+        _ => vector_interface::verify(program_id, accounts, instruction_data, verify),
     }
 }
 
@@ -80,11 +80,12 @@ fn expand(vector: &AccountView) -> ProgramResult {
     Ok(())
 }
 
-/// Check that the key `identity` signed `entry`'s message.
-pub fn verify(identity: &[u8], entry: &Entry) -> ProgramResult {
-    // The key never changes.
-    if entry.next_key.is_some() {
-        return Err(ProgramError::InvalidInstructionData);
+/// Check that the key `identity` signed `entry`'s digest.
+pub fn verify(identity: &[u8], entry: Entry) -> ProgramResult {
+    // A key that stays names no next identity, and this verifier no account
+    // of its own.
+    if entry.next.is_some() || !entry.accounts.is_empty() {
+        return Err(ProgramError::InvalidArgument);
     }
     // Read in place, as 32-bit coefficients, after the public key.
     let key = identity
@@ -93,6 +94,6 @@ pub fn verify(identity: &[u8], entry: &Entry) -> ProgramResult {
         .ok_or(ProgramError::InvalidAccountData)?;
     let signature = Signature::ref_from_bytes(entry.signature)
         .map_err(|_| ProgramError::InvalidInstructionData)?;
-    key.verify(&signed(entry.message), signature)
+    key.verify(&signed(entry.digest), signature)
         .map_err(|_| ProgramError::MissingRequiredSignature)
 }

@@ -2,7 +2,7 @@
 //!
 //! An account is created with the public key, and the verifier adds the key
 //! expanded: [`IDENTITY_LEN`] bytes in all. A signature is over
-//! `"vector:" || message`, with an empty context.
+//! `"vector:" || digest`, with an empty context.
 #![cfg_attr(not(feature = "client"), no_std)]
 
 use solana_address::declare_id;
@@ -29,27 +29,28 @@ pub fn signer<'a>(
     public_key: &[u8; PUBLIC_KEY_LEN],
     mut sign: impl FnMut(&[u8]) -> Result<[u8; SIGNATURE_LEN], SignError> + 'a,
 ) -> VectorSigner<'a> {
-    VectorSigner::new(ID, public_key, move |message| {
-        Ok(sign(&signed(message))?.to_vec())
+    VectorSigner::new(ID, public_key, SIGNATURE_LEN, move |digest| {
+        Ok(sign(&signed(digest))?.to_vec())
     })
     .with_identity_len(IDENTITY_LEN)
 }
 
-/// The instruction, as the IDL has it: `vector_signer::execute` builds it.
+/// `Verify`, the program's one instruction, as the IDL has it:
+/// `vector_signer::execute` builds it. Check that the account's key signed
+/// `digest`. Vector's `Advance`, later in the transaction, checks that the
+/// digest is that transaction. The data is the signature alone.
 #[allow(dead_code)]
-#[cfg_attr(feature = "idl", derive(codama::CodamaInstructions))]
-#[repr(u8)]
-enum Instruction {
-    /// Check that the account's key signed `message`. Vector's `Advance`, later
-    /// in the transaction, checks that the message is that transaction.
-    #[cfg_attr(
-        feature = "idl",
-        codama(account(name = "vector", docs = "The vector account, which stores the key")),
-        codama(account(
-            name = "message",
-            docs = "The message, as an address: no account is there"
-        ))
-    )]
-    Verify { signature: [u8; 2420] } = 0,
+#[cfg_attr(
+    feature = "idl",
+    derive(codama::CodamaInstruction),
+    codama(account(name = "vector", docs = "The vector account, which stores the key")),
+    codama(account(
+        name = "digest",
+        docs = "The digest, as an address: no account is there"
+    )),
+    codama(account(name = "next", docs = "The vector account again: the key stays"))
+)]
+struct Verify {
+    signature: [u8; 2420],
 }
-const _: () = assert!(size_of::<Instruction>() == 1 + SIGNATURE_LEN);
+const _: () = assert!(size_of::<Verify>() == SIGNATURE_LEN);

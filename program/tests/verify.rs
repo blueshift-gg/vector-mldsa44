@@ -185,8 +185,8 @@ impl Registration {
         if nonce == [0; 32] {
             nonce = NONCE;
         }
-        let prepared = unsigned(&MLDSA44, &self.pk, &[], nonce, &[]);
-        let signature = sign(&prepared.message, &self.sk);
+        let prepared = unsigned(&MLDSA44, &self.pk, SIGNATURE_LEN, None, nonce, &[]);
+        let signature = sign(&prepared.digest, &self.sk);
         let advance = prepared.finish(&[signature]).unwrap();
         process_transaction(&self.mollusk, &advance, &[(vector, account)], &[])
     }
@@ -429,8 +429,8 @@ impl World {
             mollusk.sysvars.rent.minimum_balance(account_len(&stored)),
             &stored,
         );
-        let prepared = unsigned(&MLDSA44, &identity, &[], NONCE, &[]);
-        let message = prepared.message;
+        let prepared = unsigned(&MLDSA44, &identity, SIGNATURE_LEN, None, NONCE, &[]);
+        let message = prepared.digest;
         Self {
             mollusk,
             sk,
@@ -544,12 +544,12 @@ fn client_encoding_matches_typescript() {
     );
     assert_eq!(bump, 253);
     let withdraw = create_withdraw_instruction(&pda, &receiver, 1234);
-    let message = unsigned(&MLDSA44, &identity, &[], NONCE, &[withdraw]).message;
+    let message = unsigned(&MLDSA44, &identity, SIGNATURE_LEN, None, NONCE, &[withdraw]).digest;
     assert_eq!(
         message,
         [
-            99, 200, 237, 244, 194, 57, 248, 160, 70, 80, 102, 199, 68, 96, 31, 139, 76, 152, 86,
-            17, 74, 37, 170, 72, 206, 57, 210, 220, 61, 254, 114, 18
+            189, 255, 9, 194, 215, 188, 33, 189, 130, 138, 7, 113, 235, 83, 247, 157, 43, 148, 5,
+            95, 130, 149, 191, 234, 196, 241, 124, 226, 232, 227, 145, 219
         ]
     );
 }
