@@ -57,7 +57,7 @@ Initialize()              the last 2, and the 64-byte hash of the public key
 
 Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the public key in the account. The three can be sent apart, by anyone, and the account acts for no one until the last.
 
-It refuses a next key: an ML-DSA-44 account keeps its key.
+It has no account of its own, so it refuses a `Verify` with any account after the digest.
 
 ## This repository
 
