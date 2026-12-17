@@ -185,7 +185,7 @@ impl Registration {
         if nonce == [0; 32] {
             nonce = NONCE;
         }
-        let prepared = unsigned(&MLDSA44, &self.pk, SIGNATURE_LEN, None, nonce, &[]);
+        let prepared = unsigned(&MLDSA44, &self.pk, SIGNATURE_LEN, &[], nonce, &[]);
         let signature = sign(&prepared.digest, &self.sk);
         let advance = prepared.finish(&[signature]).unwrap();
         process_transaction(&self.mollusk, &advance, &[(vector, account)], &[])
@@ -359,7 +359,7 @@ fn initialize_refuses_a_key_of_another_length() {
         let mut registration = Registration::new();
         let key = &registration.pk[..len];
         let mut initialize = registration.instructions[0].clone();
-        initialize.data.truncate(1 + len);
+        initialize.data.truncate(3 + len);
         initialize.accounts[1].pubkey = find_vector_pda(&MLDSA44, key).0;
         registration.accounts[VECTOR].0 = initialize.accounts[1].pubkey;
         assert_eq!(
@@ -429,7 +429,7 @@ impl World {
             mollusk.sysvars.rent.minimum_balance(account_len(&stored)),
             &stored,
         );
-        let prepared = unsigned(&MLDSA44, &identity, SIGNATURE_LEN, None, NONCE, &[]);
+        let prepared = unsigned(&MLDSA44, &identity, SIGNATURE_LEN, &[], NONCE, &[]);
         let message = prepared.digest;
         Self {
             mollusk,
@@ -544,12 +544,12 @@ fn client_encoding_matches_typescript() {
     );
     assert_eq!(bump, 253);
     let withdraw = create_withdraw_instruction(&pda, &receiver, 1234);
-    let message = unsigned(&MLDSA44, &identity, SIGNATURE_LEN, None, NONCE, &[withdraw]).digest;
+    let message = unsigned(&MLDSA44, &identity, SIGNATURE_LEN, &[], NONCE, &[withdraw]).digest;
     assert_eq!(
         message,
         [
-            1, 2, 89, 49, 46, 30, 18, 253, 17, 100, 29, 232, 250, 51, 167, 159, 224, 200, 95, 29,
-            204, 241, 54, 136, 199, 212, 249, 95, 80, 129, 120, 172
+            244, 28, 50, 83, 125, 151, 74, 30, 178, 185, 72, 25, 143, 68, 67, 229, 26, 81, 177, 32,
+            122, 199, 160, 158, 146, 38, 58, 4, 23, 149, 208, 239
         ]
     );
 }
@@ -676,7 +676,7 @@ fn an_account_created_with_more_than_the_public_key_never_completes() {
         let mut next = registration.instructions[1].clone();
         first.accounts[1].pubkey = vector;
         next.accounts[1].pubkey = vector;
-        first.data = [&first.data[..1], &key].concat();
+        first.data = [&first.data[..3], &key].concat();
 
         // With one, the first call's own `Expand` refuses. With eight, there
         // is no room for one, so the account is created; every later call
@@ -716,7 +716,7 @@ fn an_account_opened_by_someone_else_holds_its_owners_key() {
         // Another key is no continuation of this account.
         let (other, _) = keypair();
         let mut foreign = registration.instructions[0].clone();
-        foreign.data = [&foreign.data[..1], &other[..]].concat();
+        foreign.data = [&foreign.data[..3], &other[..]].concat();
         if calls < 3 {
             assert_eq!(
                 registration.send(&foreign),
