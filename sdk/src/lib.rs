@@ -5,6 +5,7 @@
 //! `"vector:" || digest`, with an empty context.
 #![cfg_attr(not(feature = "client"), no_std)]
 
+use pinocchio::error::ProgramError;
 use solana_address::declare_id;
 #[cfg(feature = "client")]
 use solana_address::Address;
@@ -21,6 +22,26 @@ pub const IDENTITY_LEN: usize = PUBLIC_KEY_LEN + 20_544;
 
 /// Length of a signature.
 pub const SIGNATURE_LEN: usize = 2_420;
+
+/// The program's own errors, as `ProgramError::Custom(code)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "idl", derive(codama::CodamaErrors))]
+#[repr(u32)]
+pub enum MlDsa44Error {
+    /// Anyone can forge a signature for the key: its `t1` makes one with
+    /// `z = 0` and no hints verify any message. Its account never finishes.
+    #[cfg_attr(
+        feature = "idl",
+        codama(error("Anyone can forge a signature for the key"))
+    )]
+    ForgeableKey,
+}
+
+impl From<MlDsa44Error> for ProgramError {
+    fn from(error: MlDsa44Error) -> Self {
+        ProgramError::Custom(error as u32)
+    }
+}
 
 /// An ML-DSA-44 public key, for everything in `vector-signer`. Its private
 /// key signs the message with an empty context.

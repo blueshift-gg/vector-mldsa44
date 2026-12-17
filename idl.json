@@ -59,6 +59,14 @@
           }
         ]
       }
+    ],
+    "errors": [
+      {
+        "kind": "errorNode",
+        "name": "forgeableKey",
+        "code": 0,
+        "message": "Anyone can forge a signature for the key"
+      }
     ]
   }
 }

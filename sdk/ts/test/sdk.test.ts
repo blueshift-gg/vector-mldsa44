@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { PublicKey, TransactionInstruction } from "@solana/web3.js";
 import { readFileSync } from "fs";
 import { prepare, vector } from "@blueshift-gg/vector";
-import { mldsa44 } from "../src/index.js";
+import { MlDsa44Error, mldsa44 } from "../src/index.js";
 
 const fixture = JSON.parse(readFileSync(new URL("../../../fixtures/sdk.json", import.meta.url), "utf8"));
 const bytes = (hex: string) => Uint8Array.from(Buffer.from(hex, "hex"));
@@ -45,4 +45,11 @@ test("the key, its account and a signed transaction are the Rust SDK's", () => {
 
 test("a public key of another length is refused", () => {
   expect(() => mldsa44(new Uint8Array(1312 - 1))).toThrow(`${1312} bytes, got ${1312 - 1}`);
+});
+
+test("the program's errors are the IDL's", () => {
+  const { program } = JSON.parse(readFileSync(new URL("../../../idl.json", import.meta.url), "utf8"));
+  expect(program.errors.map((error: any) => [error.name, error.code])).toEqual([
+    ["forgeableKey", MlDsa44Error.ForgeableKey],
+  ]);
 });

@@ -24,7 +24,9 @@ use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
 use solana_ml_dsa::ml_dsa_44::{Signature as MlDsaSignature, VerifyingKey};
 use solana_program_error::ProgramError;
-use vector_mldsa44::{MlDsa44, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+use vector_mldsa44::{
+    MlDsa44, MlDsa44Error, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN,
+};
 use vector_signer::{
     create_initialize_nonce_instruction, create_withdraw_instruction, find_vector_pda, signed,
     Account as Vector, Prepared, SignError, VectorAccount,
@@ -851,7 +853,7 @@ fn a_key_anyone_can_sign_for_never_finishes_initialize() {
         match weak {
             true => assert_eq!(
                 results[0],
-                ProgramResult::Failure(ProgramError::InvalidAccountData),
+                ProgramResult::Failure(MlDsa44Error::ForgeableKey.into()),
                 "{name}"
             ),
             false => assert!(results.iter().all(|result| result.is_ok()), "{name}"),

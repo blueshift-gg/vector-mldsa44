@@ -14,6 +14,12 @@ export const MLDSA44_SIGNATURE_LEN = 2420;
 /** Length of what the account stores: the public key, and the expansion its verifier adds. */
 export const MLDSA44_IDENTITY_LEN = 21856;
 
+/** The verifier program's own errors, as `ProgramError::Custom(code)`. */
+export enum MlDsa44Error {
+  /** Anyone can forge a signature for the key: its account never finishes. */
+  ForgeableKey = 0,
+}
+
 /** The ML-DSA-44 (FIPS 204) verifier. */
 export const MLDSA44 = new PublicKey("MLDSA44TaUaTDm3hyxNPM5JTq4ZnjVLeRKicWeXuWzA");
 

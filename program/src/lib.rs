@@ -16,8 +16,8 @@
 //! then nothing.
 //!
 //! Before the first, it refuses a key that anyone can sign for (see
-//! [`weak`]), so the account of one never finishes and a `Migrate` to one
-//! fails.
+//! [`forgeable`]) with [`MlDsa44Error::ForgeableKey`], so the account of
+//! one never finishes and a `Migrate` to one fails.
 //!
 //! # Verify
 //!
@@ -38,7 +38,7 @@ pinocchio::nostd_panic_handler!();
 type PreparedKey = PreparedVerifyingKey<false>;
 
 pub use vector_mldsa44::ID;
-use vector_mldsa44::{IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+use vector_mldsa44::{MlDsa44Error, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 
 // The lengths clients build with are the keys' own.
 const _: () = assert!(PUBLIC_KEY_LEN == VerifyingKey::<false>::BYTE_LEN);
@@ -78,8 +78,8 @@ fn expand(vector: &AccountView) -> ProgramResult {
         set_return_data(&public_key.public_key_hash());
         return Ok(());
     }
-    if prepared.is_empty() && weak(public_key.as_bytes()) {
-        return Err(ProgramError::InvalidAccountData);
+    if prepared.is_empty() && forgeable(public_key.as_bytes()) {
+        return Err(MlDsa44Error::ForgeableKey.into());
     }
     let mut polynomial = PreparedPoly::ZERO;
     public_key
@@ -107,7 +107,7 @@ const _: () = assert!(GAMMA2 == 95_232 && (1 << 13) * 1023 == Q - 1);
 ///
 /// A key made from short `(s1, s2)` that someone else knows passes: only
 /// who holds the private key can tell.
-fn weak(public_key: &[u8; PUBLIC_KEY_LEN]) -> bool {
+fn forgeable(public_key: &[u8; PUBLIC_KEY_LEN]) -> bool {
     // `rho`, then the four rows of `t1`, 10 bits a coefficient.
     public_key[32..].as_chunks::<320>().0.iter().any(|row| {
         // The farthest so far, the nearest of them first.

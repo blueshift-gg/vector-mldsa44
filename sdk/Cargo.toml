@@ -12,6 +12,7 @@ default = ["client"]
 client = ["dep:vector-signer"]
 
 [dependencies]
+pinocchio = { workspace = true }
 solana-address = { workspace = true, features = ["decode"] }
 vector-signer = { workspace = true, optional = true }
 
