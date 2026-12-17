@@ -38,6 +38,6 @@ overflow-checks = false
 # an `idl` feature: Codama reads what is behind it from the source, to write `idl.json`.
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))', 'cfg(feature, values("idl"))'] }
 
-# Until solana-ml-dsa 0.2.0 is on crates.io.
+# Until solana-ml-dsa 0.2.0 is on crates.io: its v0.2.0 tag, as audited.
 [patch.crates-io]
-solana-ml-dsa = { git = "https://github.com/blueshift-gg/solana-ml-dsa", rev = "5a9aec2" }
+solana-ml-dsa = { git = "https://github.com/blueshift-gg/solana-ml-dsa", rev = "ffbadd4c42d4f22def26374c0854a7f72a514dc1" }

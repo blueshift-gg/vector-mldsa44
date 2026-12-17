@@ -58,6 +58,8 @@ Initialize()              the last 2, and the 64-byte hash of the public key
 
 Nobody can store a wrong one. Every byte after the public key is this program's answer, computed onchain from the public key in the account. The three can be sent apart, by anyone, and the account acts for no one until the last.
 
+Before the first polynomial, it refuses a key that anyone can sign for: one whose `t1` makes a signature with `z = 0` and no hints verify any message (see `weak` in the program). The account of such a key never finishes, and a `Migrate` to one fails. A key made from short `(s1, s2)` that someone else knows can't be told apart onchain: make your keys with a sound key generator.
+
 It has no account of its own, so it refuses a `Verify` with any account after the digest.
 
 ## This repository

@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
-use solana_ml_dsa::ml_dsa_44::VerifyingKey;
+use solana_ml_dsa::ml_dsa_44::{Signature as MlDsaSignature, VerifyingKey};
 use solana_program_error::ProgramError;
 use vector_mldsa44::{MlDsa44, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 use vector_signer::{
@@ -774,5 +774,105 @@ fn the_typescript_sdk_builds_what_this_one_does() {
             let sign = move |message: &[u8]| Ok(sk.try_sign(message, &[])?.to_vec());
             (pk.to_vec(), Box::new(sign))
         },
+    );
+}
+
+/// `rho || t1` with every row of `t1` `row`, 10 bits a coefficient.
+fn key_with_t1(row: [u16; 256]) -> PublicKey {
+    let mut key = [7; PUBLIC_KEY_LEN];
+    for (i, group) in key[32..].as_chunks_mut::<5>().0.iter_mut().enumerate() {
+        let a = |j: usize| u64::from(row[(4 * i + j) % 256]);
+        let packed = a(0) | a(1) << 10 | a(2) << 20 | a(3) << 30;
+        group.copy_from_slice(&packed.to_le_bytes()[..5]);
+    }
+    key
+}
+
+/// The signature anyone can make of `message` for `key`, with no secret:
+/// `z = 0`, each 18-bit field holding `gamma1 - 0`, no hints, and the
+/// challenge of `w1 = 0`. It verifies when `key`'s `t1` is weak.
+fn forged(key: &PublicKey, message: &[u8]) -> Signature {
+    use sha3::{
+        digest::{ExtendableOutput, Update, XofReader},
+        Shake256,
+    };
+    let shake = |parts: &[&[u8]], out: &mut [u8]| {
+        let mut hash = Shake256::default();
+        parts.iter().for_each(|part| hash.update(part));
+        hash.finalize_xof().read(out);
+    };
+    let tr = VerifyingKey::<false>::from_bytes(key).public_key_hash();
+    // Pure ML-DSA with an empty context: `0x00 || 0x00 || message`.
+    let mut mu = [0; 64];
+    shake(&[&tr, &[0, 0], message], &mut mu);
+    let mut signature = [0; SIGNATURE_LEN];
+    shake(&[&mu, &[0; 768]], &mut signature[..32]);
+    for group in signature[32..32 + 2304].as_chunks_mut::<9>().0 {
+        *group = [0, 0, 0x02, 0, 0x08, 0, 0x20, 0, 0x80];
+    }
+    signature
+}
+
+/// A key whose `t1` rounds `-c * 2^13 * t1` to zero for every challenge `c`
+/// verifies the signature anyone can make, with `z = 0`, of any message.
+/// The verifier refuses such a key before it prepares anything, so its
+/// account never finishes. Keys just past the bound, monomials 12 and 1011,
+/// verify no such signature and are taken.
+#[test]
+fn a_key_anyone_can_sign_for_never_finishes_initialize() {
+    let monomial = |a| {
+        let mut row = [0; 256];
+        row[0] = a;
+        row
+    };
+    let half = core::array::from_fn(|i| if i % 2 == 0 { 1023 } else { 0 });
+    for (name, row, weak) in [
+        ("zero", [0; 256], true),
+        ("all 1023", [1023; 256], true),
+        ("1023 on half", half, true),
+        ("monomial 11", monomial(11), true),
+        ("monomial 1012", monomial(1012), true),
+        ("monomial 12", monomial(12), false),
+        ("monomial 1011", monomial(1011), false),
+    ] {
+        let key = key_with_t1(row);
+        let message = b"withdraw everything";
+        let forgery = MlDsaSignature::from_bytes(&forged(&key, message));
+        let verified = VerifyingKey::<false>::from_bytes(&key).verify(message, &forgery);
+        assert_eq!(verified.is_ok(), weak, "{name}: the forgery");
+
+        let mut registration = Registration::new();
+        let payer = registration.accounts[0].0;
+        registration.instructions = Vector::new(MlDsa44::new(key)).initialize(&payer);
+        registration.accounts[VECTOR].0 = registration.instructions[0].accounts[1].pubkey;
+        let results: Vec<_> = (registration.instructions.clone().iter())
+            .map(|initialize| registration.send(initialize))
+            .collect();
+        match weak {
+            true => assert_eq!(
+                results[0],
+                ProgramResult::Failure(ProgramError::InvalidAccountData),
+                "{name}"
+            ),
+            false => assert!(results.iter().all(|result| result.is_ok()), "{name}"),
+        }
+    }
+}
+
+/// What an account keeps of its key, prepared. Accounts hold it as it was
+/// prepared when they were made, so a `solana-ml-dsa` that prepares keys
+/// otherwise would misread every one made before it.
+#[test]
+fn the_prepared_key_an_account_keeps_is_pinned() {
+    let key = key_with_t1(core::array::from_fn(|i| (i * 37 % 1024) as u16));
+    let stored = prepared(&key);
+    assert_eq!(stored.len(), IDENTITY_LEN);
+    let hex: String = Sha256::digest(&stored)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    assert_eq!(
+        hex,
+        "4e7ac44095efe90d8fdfdab55c96e27105bdb8287946a5722979b27c7ed316dd"
     );
 }
