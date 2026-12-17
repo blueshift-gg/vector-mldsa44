@@ -17,11 +17,12 @@ A [Vector](https://github.com/blueshift-gg/vector) account controlled by an ML-D
 ## Use it
 
 ```rust
-use vector_signer::{execute, Options};
+use vector_mldsa44::MlDsa44;
+use vector_signer::{execute, Account, Options};
 
-let mut signer = vector_mldsa44::signer(&public_key, |bytes| Ok(key.try_sign(bytes, &[])?));
+let account = Account::new(MlDsa44::new(public_key));
 let executed = execute(
-    &mut [signer.at(nonce)],
+    &mut [account.at(nonce, ()).sign_with(|message| Ok(key.try_sign(message, &[])?.to_vec()))],
     &fee_payer,
     &instructions,
     &Options { valid_until: Some(slot + 150), ..Options::default() },
@@ -29,21 +30,21 @@ let executed = execute(
 ```
 
 ```ts
-import { execute } from "@blueshift-gg/vector";
-import { mldsa44Signer } from "@blueshift-gg/vector/mldsa44";
+import { execute, vector } from "@blueshift-gg/vector";
+import { mldsa44 } from "@blueshift-gg/vector-mldsa44";
 
-const signer = mldsa44Signer(publicKey, (bytes) => ml_dsa44.sign(bytes, secretKey));
+const account = vector(mldsa44(publicKey));
 const { instructions } = await execute({
-  signers: [{ signer, nonce }],
+  signers: [{ ...account.at(nonce), sign: (message) => ml_dsa44.sign(message, secretKey) }],
   feePayer,
   instructions: actions,
   validUntil: slot + 150,
 });
 ```
 
-The SDK hands your function exactly the bytes the key signs, and never sees the key. `initialize` is three instructions here, which fit one transaction. Key and signature need a [V1 transaction](https://solana.com/upgrades/larger-transaction-sizes), which the SDK builds by default.
+The SDK hands your function exactly the bytes the key signs, and never sees the key. `account.initialize` is three instructions here, which fit one transaction. Key and signature need a [V1 transaction](https://solana.com/upgrades/larger-transaction-sizes), which the SDK builds by default.
 
-`initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
+`account.initialize` creates the account, and everything else that is the same for every verifier is in the [Vector Readme](https://github.com/blueshift-gg/vector#use-it).
 
 ## The prepared key
 
@@ -63,7 +64,8 @@ It has no account of its own, so it refuses a `Verify` with any account after th
 
 ```text
 program/    the verifier: `verify` and `expand` on vector-interface
-sdk/        vector-mldsa44: its address, lengths and signer. The program takes its ID from here
+sdk/        vector-mldsa44: its address, lengths and key. The program takes its ID from here
+sdk/ts/     @blueshift-gg/vector-mldsa44: the same key in TypeScript, checked against the Rust one by fixtures/sdk.json
 idl.json    the IDL, read from the SDK by Codama
 ```
 

@@ -24,13 +24,13 @@ use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
 use solana_ml_dsa::ml_dsa_44::VerifyingKey;
 use solana_program_error::ProgramError;
-use vector_mldsa44::{signer, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
+use vector_mldsa44::{MlDsa44, ID as MLDSA44, IDENTITY_LEN, PUBLIC_KEY_LEN, SIGNATURE_LEN};
 use vector_signer::{
     create_initialize_nonce_instruction, create_withdraw_instruction, find_vector_pda, signed,
-    Prepared, VectorAccount,
+    Account as Vector, Prepared, SignError, VectorAccount,
 };
 use vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, unsigned, Key, NONCE,
+    account_len, build_vector_account, load_vector, process_transaction, unsigned, Scheme, NONCE,
 };
 
 /// Vector and this verifier, as built.
@@ -42,7 +42,7 @@ fn mollusk() -> Mollusk {
 
 /// What the account of `public_key` holds after its header.
 fn prepared(public_key: &PublicKey) -> Vec<u8> {
-    vector_testing::stored(mollusk(), &signer(public_key, |_| Err("no key".into())))
+    vector_testing::stored(mollusk(), &Vector::new(MlDsa44::new(*public_key)))
 }
 
 /// A program that is not the account's verifier.
@@ -61,43 +61,51 @@ fn sign(message: &[u8; 32], sk: &ml_dsa_44::PrivateKey) -> Signature {
 }
 
 /// The scenarios every scheme shares, with a new key.
-fn with_key(run: impl FnOnce(Key)) {
+fn scheme() -> Scheme<'static, MlDsa44, impl FnMut(&[u8]) -> Result<Vec<u8>, SignError>> {
     let (pk, sk) = keypair();
-    run(Key {
+    Scheme {
         name: "mldsa44",
-        signer: signer(&pk, |bytes| Ok(sk.try_sign(bytes, &[])?)),
+        key: MlDsa44::new(pk),
+        update: (),
+        sign: move |message: &[u8]| Ok(sk.try_sign(message, &[])?.to_vec()),
         mollusk,
-    });
+    }
 }
 
 #[test]
 fn initialize() {
-    with_key(|key| key.initialize());
+    scheme().initialize();
 }
 
 #[test]
 fn advance_empty() {
-    with_key(|key| key.advance_empty());
+    scheme().advance_empty();
+}
+
+/// A client generated from `idl.json` builds the `Verify` the SDK builds.
+#[test]
+fn the_idl_is_the_verify_the_sdk_builds() {
+    scheme().verify_is_the_idls(include_str!("../../idl.json"));
 }
 
 #[test]
 fn advance_round_trips_spl_mint_authority() {
-    with_key(|key| key.round_trip_spl());
+    scheme().round_trip_spl();
 }
 
 #[test]
 fn close_via_advance() {
-    with_key(|key| key.close_via_advance());
+    scheme().close_via_advance();
 }
 
 #[test]
 fn withdraw_via_advance() {
-    with_key(|key| key.withdraw_via_advance());
+    scheme().withdraw_via_advance();
 }
 
 #[test]
 fn refusals() {
-    with_key(|key| key.refusals());
+    scheme().refusals();
 }
 
 /// What registration has to fit: the most compute one transaction gets.
@@ -134,7 +142,7 @@ impl Registration {
         let payer = Address::new_unique();
         let (vector, _) = find_vector_pda(&MLDSA44, &pk);
         Self {
-            instructions: signer(&pk, |_| Err("no key".into())).initialize(&payer),
+            instructions: Vector::new(MlDsa44::new(pk)).initialize(&payer),
             accounts: vec![
                 (payer, Account::new(FUNDS, 0, &system_program)),
                 (
@@ -617,8 +625,16 @@ fn advance_signature_of_another_length_fails() {
         &signature[..signature.len() - 1],
         &[&signature[..], &[0]].concat(),
     ] {
+        // `finish` refuses another length, so it goes in after: behind the
+        // empty update's length.
+        let mut advance = world
+            .prepared
+            .clone()
+            .finish(&[[0; SIGNATURE_LEN]])
+            .unwrap();
+        advance[0].data = [&[0, 0][..], signature].concat();
         world.assert_verify_fails(
-            world.advance(signature),
+            process_transaction(&world.mollusk, &advance, &world.accounts(), &[]),
             ProgramError::InvalidInstructionData,
         );
     }
@@ -742,4 +758,21 @@ fn an_account_opened_by_someone_else_holds_its_owners_key() {
             TransactionProgramResult::Success
         );
     }
+}
+
+/// `fixtures/sdk.json`: what the TypeScript package builds for the same key,
+/// byte for byte. `VECTOR_WRITE_FIXTURES=1` writes it anew.
+#[test]
+fn the_typescript_sdk_builds_what_this_one_does() {
+    vector_testing::sdk_fixture(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/sdk.json"),
+        |public| MlDsa44::new(public.try_into().unwrap()),
+        (),
+        "null",
+        || {
+            let (pk, sk) = keypair();
+            let sign = move |message: &[u8]| Ok(sk.try_sign(message, &[])?.to_vec());
+            (pk.to_vec(), Box::new(sign))
+        },
+    );
 }
