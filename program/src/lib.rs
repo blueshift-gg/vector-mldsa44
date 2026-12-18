@@ -54,7 +54,7 @@ pub fn process_instruction(
     accounts: &mut [AccountView],
     instruction_data: &[u8],
 ) -> ProgramResult {
-    // The interface checks the account, and its `mutable_len`, for both.
+    // The interface checks the account, and its `state_len`, for both.
     vector_interface::verify(program_id, 0, accounts, instruction_data, verify)?;
     match accounts {
         [vector] => expand(vector),

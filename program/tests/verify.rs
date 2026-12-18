@@ -558,8 +558,8 @@ fn client_encoding_matches_typescript() {
     assert_eq!(
         message,
         [
-            244, 28, 50, 83, 125, 151, 74, 30, 178, 185, 72, 25, 143, 68, 67, 229, 26, 81, 177, 32,
-            122, 199, 160, 158, 146, 38, 58, 4, 23, 149, 208, 239
+            246, 149, 233, 26, 96, 74, 101, 88, 44, 144, 181, 2, 167, 24, 175, 221, 21, 51, 7, 55,
+            145, 118, 176, 196, 81, 122, 199, 37, 39, 22, 0, 159
         ]
     );
 }
@@ -627,14 +627,14 @@ fn advance_signature_of_another_length_fails() {
         &signature[..signature.len() - 1],
         &[&signature[..], &[0]].concat(),
     ] {
-        // `finish` refuses another length, so it goes in after: behind the
-        // empty update's length.
+        // `finish` refuses another length, so it goes in after: the key never
+        // changes, so the data is the signature alone.
         let mut advance = world
             .prepared
             .clone()
             .finish(&[[0; SIGNATURE_LEN]])
             .unwrap();
-        advance[0].data = [&[0, 0][..], signature].concat();
+        advance[0].data = signature.to_vec();
         world.assert_verify_fails(
             process_transaction(&world.mollusk, &advance, &world.accounts(), &[]),
             ProgramError::InvalidInstructionData,
