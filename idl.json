@@ -6,7 +6,7 @@
     "kind": "programNode",
     "name": "vectorMldsa44",
     "publicKey": "MLDSA44TaUaTDm3hyxNPM5JTq4ZnjVLeRKicWeXuWzA",
-    "version": "0.1.0",
+    "version": "0.1.0-rc.1",
     "instructions": [
       {
         "kind": "instructionNode",
