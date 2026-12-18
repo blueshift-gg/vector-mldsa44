@@ -34,7 +34,7 @@ pub enum MlDsa44Error {
         feature = "idl",
         codama(error("Anyone can forge a signature for the key"))
     )]
-    ForgeableKey,
+    ForgeableKey = 0x100,
 }
 
 impl From<MlDsa44Error> for ProgramError {

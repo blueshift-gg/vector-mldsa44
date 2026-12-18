@@ -55,7 +55,7 @@
       {
         "kind": "errorNode",
         "name": "forgeableKey",
-        "code": 0,
+        "code": 256,
         "message": "Anyone can forge a signature for the key"
       }
     ]

@@ -17,7 +17,7 @@ export const MLDSA44_IDENTITY_LEN = 21856;
 /** The verifier program's own errors, as `ProgramError::Custom(code)`. */
 export enum MlDsa44Error {
   /** Anyone can forge a signature for the key: its account never finishes. */
-  ForgeableKey = 0,
+  ForgeableKey = 0x100,
 }
 
 /** The ML-DSA-44 (FIPS 204) verifier. */
