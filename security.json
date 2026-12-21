@@ -1,0 +1,17 @@
+{
+  "name": "Vector ML-DSA-44",
+  "logo": "",
+  "description": "ML-DSA-44 (FIPS 204) verifier for Vector accounts",
+  "project_url": "https://github.com/blueshift-gg/vector-mldsa44",
+  "contacts": [],
+  "policy": "",
+  "preferred_languages": [
+    "en"
+  ],
+  "source_code": "https://github.com/blueshift-gg/vector-mldsa44",
+  "source_release": "v0.1.0-rc.2",
+  "source_revision": "f6318722fb3759f22ef8e2e05312c88ce426cff5",
+  "auditors": [],
+  "sdk": "https://github.com/blueshift-gg/vector-mldsa44/tree/master/sdk",
+  "version": "0.1.0-rc.2"
+}
