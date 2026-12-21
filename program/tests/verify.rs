@@ -32,7 +32,8 @@ use vector_signer::{
     Account as Vector, Prepared, SignError, VectorAccount,
 };
 use vector_testing::{
-    account_len, build_vector_account, load_vector, process_transaction, unsigned, Scheme, NONCE,
+    account_len, build_vector_account, load_vector, outer_signer, process_transaction, unsigned,
+    Scheme, NONCE,
 };
 
 /// Vector and this verifier, as built.
@@ -141,10 +142,10 @@ impl Registration {
         mollusk.compute_budget.compute_unit_limit = TRANSACTION_CU_LIMIT;
         let (pk, sk) = keypair();
         let (system_program, system_program_account) = keyed_account_for_system_program();
-        let payer = Address::new_unique();
+        let payer = outer_signer();
         let (vector, _) = find_vector_pda(&MLDSA44, &pk);
         Self {
-            instructions: Vector::new(MlDsa44::new(pk)).initialize(&payer),
+            instructions: Vector::new(MlDsa44::new(pk)).initialize(&payer).unwrap(),
             accounts: vec![
                 (payer, Account::new(FUNDS, 0, &system_program)),
                 (
@@ -550,16 +551,16 @@ fn client_encoding_matches_typescript() {
     );
     assert_eq!(
         pda.to_string(),
-        "3R1j9Aq9uWhmthX1t6zUeLnbXRJxv1m56pjcdmFC9Sg3"
+        "97bfH9q9Hm8jHpN9GKXH7LW22GX4nWhp14bt7SWCzed"
     );
-    assert_eq!(bump, 253);
+    assert_eq!(bump, 255);
     let withdraw = create_withdraw_instruction(&pda, &receiver, 1234);
     let message = unsigned(&MLDSA44, &identity, SIGNATURE_LEN, &[], NONCE, &[withdraw]).digest;
     assert_eq!(
         message,
         [
-            246, 149, 233, 26, 96, 74, 101, 88, 44, 144, 181, 2, 167, 24, 175, 221, 21, 51, 7, 55,
-            145, 118, 176, 196, 81, 122, 199, 37, 39, 22, 0, 159
+            248, 64, 156, 33, 200, 86, 227, 141, 138, 14, 252, 140, 122, 167, 220, 68, 82, 223, 14,
+            212, 171, 195, 189, 61, 94, 173, 38, 231, 27, 106, 46, 112
         ]
     );
 }
@@ -679,9 +680,9 @@ fn advance_nonzero_hint_padding_fails() {
 /// prepared key already under way, and the rest would be appended to it: an
 /// account showing this public key with a prepared key that is not its own.
 /// The verifier refuses to expand an account not created with exactly the
-/// public key, so such an account never gets a nonce. The most a first call
-/// can carry is 8 polynomials: an account grows by 10 KiB at most in one
-/// instruction.
+/// public key, and every `Initialize` asks it to expand at least once, so such
+/// an account is never created. The most a first call can carry is 8
+/// polynomials: an account grows by 10 KiB at most in one instruction.
 #[test]
 fn an_account_created_with_more_than_the_public_key_never_completes() {
     for polynomials in [1, 8] {
@@ -691,27 +692,13 @@ fn an_account_created_with_more_than_the_public_key_never_completes() {
         let (vector, _) = find_vector_pda(&MLDSA44, &key);
         registration.accounts[VECTOR].0 = vector;
         let mut first = registration.instructions[0].clone();
-        let mut next = registration.instructions[1].clone();
         first.accounts[1].pubkey = vector;
-        next.accounts[1].pubkey = vector;
         first.data = [&first.data[..3], &key].concat();
 
-        // With one, the first call's own `Expand` refuses. With eight, there
-        // is no room for one, so the account is created; every later call
-        // refuses.
-        if polynomials == 1 {
-            assert_eq!(
-                registration.send(&first),
-                ProgramResult::Failure(ProgramError::InvalidAccountData)
-            );
-            continue;
-        }
-        assert_eq!(registration.send(&first), ProgramResult::Success);
         assert_eq!(
-            registration.send(&next),
+            registration.send(&first),
             ProgramResult::Failure(ProgramError::InvalidAccountData)
         );
-        assert_eq!(registration.vector().data[..32], [0; 32]);
     }
 }
 
@@ -845,7 +832,7 @@ fn a_key_anyone_can_sign_for_never_finishes_initialize() {
 
         let mut registration = Registration::new();
         let payer = registration.accounts[0].0;
-        registration.instructions = Vector::new(MlDsa44::new(key)).initialize(&payer);
+        registration.instructions = Vector::new(MlDsa44::new(key)).initialize(&payer).unwrap();
         registration.accounts[VECTOR].0 = registration.instructions[0].accounts[1].pubkey;
         let results: Vec<_> = (registration.instructions.clone().iter())
             .map(|initialize| registration.send(initialize))
